@@ -128,7 +128,8 @@ export function ConsentSheet() {
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   sheetWrap: { maxHeight: '94%' },
-  sheet: { backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 8 },
+  // Views don't shrink by default; without this a long list pushes the button off screen.
+  sheet: { flexShrink: 1, backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 8 },
   handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border, marginBottom: 8 },
   content: { paddingHorizontal: 16, paddingBottom: 12, gap: 10 },
   purpose: { paddingVertical: 4 },
