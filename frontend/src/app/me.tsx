@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
 
 import { Button } from '../components/Button';
 import { CameraCapture } from '../components/CameraCapture';
@@ -93,7 +94,7 @@ export default function Me() {
     return (
       <CameraCapture
         initialFacing="front"
-        hint="Face a window in daylight. No filters or heavy make-up."
+        hint="Face a window in daylight. For body shape, stand full length with arms slightly out."
         onCapture={(photo) => analyze([photo])}
         onPickMany={analyze}
         maxPick={MAX_SELF_PICK}
@@ -105,8 +106,8 @@ export default function Me() {
     <ScrollView style={ui.screen} contentContainerStyle={styles.content}>
       <Text style={ui.h1}>Your colours</Text>
       <Text style={[ui.muted, styles.gap]}>
-        Add photos of yourself and the app reads your skin tone, undertone and contrast to suggest what suits you. Photos are
-        processed and kept on this phone only; they are never uploaded.
+        Add photos of yourself and the app reads your skin tone, undertone and contrast to suggest what suits you. A full-length
+        photo also suggests your body shape. Photos are processed and kept on this phone only; they are never uploaded.
       </Text>
 
       {photos.length > 0 && (
@@ -139,12 +140,16 @@ export default function Me() {
         </View>
       )}
 
+      {!profile && photos.length > 0 && !analyzing && (
+        <Button title="Back to my Digital Twin" onPress={() => router.back()} style={styles.gap} />
+      )}
+
       {colouring ? (
         <>
           <ColouringCard
             colouring={colouring}
             twinUndertone={profile?.undertone ?? null}
-            onUseUndertone={(undertone) => profile && save({ ...profile, undertone })}
+            onUseUndertone={profile ? (undertone) => save({ ...profile, undertone }) : undefined}
           />
           {garments && <WardrobeForYou closet={garments} wearer={wearer} colouring={colouring} />}
         </>
@@ -155,6 +160,7 @@ export default function Me() {
             <Text style={ui.body}>• Daylight from a window, facing it</Text>
             <Text style={ui.body}>• Face and neck clearly visible, hair as usual</Text>
             <Text style={ui.body}>• No beauty filters or heavy make-up</Text>
+            <Text style={ui.body}>• For body shape: full length, fitted clothes, arms slightly away from your sides</Text>
           </View>
         )
       )}
