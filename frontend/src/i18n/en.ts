@@ -103,6 +103,22 @@ export const en = {
   'twin.storedSync': ' and backed up to the cloud',
   'twin.create': 'Create my Digital Twin',
   'twin.save': 'Save changes',
+  'twin.bodyShapeHint': 'Compare the outline of your shoulders, waist and hips.',
+  'twin.shape.rectangle': 'Shoulders, waist and hips are much the same width',
+  'twin.shape.triangle': 'Hips wider than shoulders',
+  'twin.shape.inverted-triangle': 'Shoulders wider than hips',
+  'twin.shape.hourglass': 'Shoulders and hips match, with a narrow waist',
+  'twin.shape.oval': 'Widest around the middle',
+  'photo.title': 'Suggestions from your photo',
+  'photo.intro': 'Add a full-length photo, facing the camera with your arms slightly away from your sides, and the app will suggest your body shape, torso length and undertone. It stays on this phone.',
+  'photo.add': 'Take or upload a photo',
+  'photo.more': 'Manage photos',
+  'photo.reading': 'Reading your photo…',
+  'photo.done': 'The options your photo points to are marked below. Change any that look wrong.',
+  'photo.badge': 'From your photo',
+  'photo.problem.not-visible': 'Your shoulders and hips weren’t clearly visible. Try a full-length photo to get a body shape suggestion.',
+  'photo.problem.turned': 'You seem to be turned sideways. Try a photo facing the camera.',
+  'photo.problem.arms': 'Your arms cover your waist or hips. Try a photo with your arms slightly away from your sides.',
 };
 
 export type Strings = typeof en;

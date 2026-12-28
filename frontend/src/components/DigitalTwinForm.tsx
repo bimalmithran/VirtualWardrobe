@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 
 import {
@@ -14,11 +14,14 @@ import {
 } from '../domain/types';
 import { useI18n } from '../i18n/I18nProvider';
 import type { StringKey } from '../i18n/en';
+import { PhotoSuggestionCard } from '../features/self/PhotoSuggestionCard';
+import { useSelf } from '../features/self/SelfContext';
+import { useBodyEstimate } from '../features/self/useBodyEstimate';
 import { inferBodyShape } from '../style/bodyShape';
 import { SUB_SEASONS, SUB_SEASON_ORDER } from '../style/seasons';
 import { colors, ui } from '../theme';
 import { Button } from './Button';
-import { Chips } from './Chips';
+import { PictureOptions } from './PictureOptions';
 
 const SHAPES: { value: BodyShape; label: string }[] = [
   { value: 'rectangle', label: 'Rectangle' },
@@ -27,12 +30,29 @@ const SHAPES: { value: BodyShape; label: string }[] = [
   { value: 'hourglass', label: 'Hourglass' },
   { value: 'oval', label: 'Oval (apple)' },
 ];
+const SHAPE_IMAGES: Record<BodyShape, number> = {
+  rectangle: require('../../assets/guide/shape-rectangle.png'),
+  triangle: require('../../assets/guide/shape-triangle.png'),
+  'inverted-triangle': require('../../assets/guide/shape-inverted-triangle.png'),
+  hourglass: require('../../assets/guide/shape-hourglass.png'),
+  oval: require('../../assets/guide/shape-oval.png'),
+};
+const TORSO_IMAGES: Record<Torso, number> = {
+  short: require('../../assets/guide/torso-short.png'),
+  balanced: require('../../assets/guide/torso-balanced.png'),
+  long: require('../../assets/guide/torso-long.png'),
+};
+const UNDERTONE_IMAGES: Record<Undertone, number> = {
+  warm: require('../../assets/guide/undertone-warm.png'),
+  cool: require('../../assets/guide/undertone-cool.png'),
+  neutral: require('../../assets/guide/undertone-neutral.png'),
+};
 const shapeLabel = (s: BodyShape) => SHAPES.find((x) => x.value === s)!.label;
 
-const UNDERTONES: { value: Undertone; label: string; hint: string; swatch: string }[] = [
-  { value: 'warm', label: 'Warm', hint: 'Wrist veins look greenish; gold jewellery flatters you.', swatch: '#D9A066' },
-  { value: 'cool', label: 'Cool', hint: 'Wrist veins look blue or purple; silver flatters you.', swatch: '#C9A3B8' },
-  { value: 'neutral', label: 'Neutral', hint: 'A mix of both, or hard to tell.', swatch: '#C8B4A0' },
+const UNDERTONES: { value: Undertone; label: string; hint: string }[] = [
+  { value: 'warm', label: 'Warm', hint: 'Wrist veins look greenish; gold jewellery flatters you.' },
+  { value: 'cool', label: 'Cool', hint: 'Wrist veins look blue or purple; silver flatters you.' },
+  { value: 'neutral', label: 'Neutral', hint: 'A mix of both, or hard to tell.' },
 ];
 
 const MEASUREMENTS: { key: keyof Omit<Proportions, 'torso'>; label: StringKey; min: number; max: number }[] = [
@@ -59,8 +79,8 @@ type MeasureText = Record<(typeof MEASUREMENTS)[number]['key'], string>;
 export function DigitalTwinForm({ initial, submitLabel, onSubmit, cloudBackup = false, header, footer }: Props) {
   const { t } = useI18n();
   const [height, setHeight] = useState(initial ? String(initial.heightCm) : '');
-  const [bodyShape, setBodyShape] = useState<BodyShape | null>(initial?.bodyShape ?? null);
-  const [undertone, setUndertone] = useState<Undertone | null>(initial?.undertone ?? null);
+  const [pickedShape, setBodyShape] = useState<BodyShape | null>(initial?.bodyShape ?? null);
+  const [pickedUndertone, setUndertone] = useState<Undertone | null>(initial?.undertone ?? null);
   const start = initial?.proportions ?? EMPTY_PROPORTIONS;
   const [measures, setMeasures] = useState<MeasureText>(() => ({
     shoulderCm: start.shoulderCm ? String(start.shoulderCm) : '',
@@ -68,9 +88,20 @@ export function DigitalTwinForm({ initial, submitLabel, onSubmit, cloudBackup = 
     waistCm: start.waistCm ? String(start.waistCm) : '',
     hipCm: start.hipCm ? String(start.hipCm) : '',
   }));
-  const [torso, setTorso] = useState<Torso | null>(start.torso);
+  // undefined until the user chooses; null when they have cleared it.
+  const [pickedTorso, setTorso] = useState<Torso | null | undefined>(start.torso ?? undefined);
   const [season, setSeason] = useState<SubSeason | null>(initial?.season ?? null);
   const [saving, setSaving] = useState(false);
+
+  // What the user's photos suggest. It fills anything not yet chosen; a choice always wins.
+  const body = useBodyEstimate();
+  const { colouring } = useSelf();
+  const photoShape = body.estimate?.bodyShape ?? null;
+  const photoTorso = body.estimate?.torso ?? null;
+  const photoUndertone = colouring?.undertone ?? null;
+  const bodyShape = pickedShape ?? photoShape;
+  const torso = pickedTorso === undefined ? photoTorso : pickedTorso;
+  const undertone = pickedUndertone ?? photoUndertone;
 
   const heightCm = Number(height);
   const heightValid = Number.isFinite(heightCm) && heightCm >= 120 && heightCm <= 230;
@@ -102,6 +133,7 @@ export function DigitalTwinForm({ initial, submitLabel, onSubmit, cloudBackup = 
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {header}
+      <PhotoSuggestionCard body={body} />
       <Text style={ui.h2}>{t('twin.height')}</Text>
       <View style={styles.row}>
         <TextInput
@@ -118,7 +150,19 @@ export function DigitalTwinForm({ initial, submitLabel, onSubmit, cloudBackup = 
       {height.length > 0 && !heightValid && <Text style={styles.error}>{t('twin.heightError')}</Text>}
 
       <Text style={[ui.h2, styles.section]}>{t('twin.bodyShape')}</Text>
-      <Chips options={SHAPES.map((s) => ({ key: s.value, label: s.label }))} selected={bodyShape} onSelect={setBodyShape} />
+      <Text style={ui.muted}>{t('twin.bodyShapeHint')}</Text>
+      <PictureOptions
+        options={SHAPES.map((s) => ({
+          key: s.value,
+          label: s.label,
+          hint: t(`twin.shape.${s.value}`),
+          image: SHAPE_IMAGES[s.value],
+        }))}
+        selected={bodyShape}
+        suggested={photoShape}
+        badge={t('photo.badge')}
+        onSelect={setBodyShape}
+      />
 
       <Text style={[ui.h2, styles.section]}>{t('twin.proportions')}</Text>
       <Text style={ui.muted}>{t('twin.proportionsHint')}</Text>
@@ -146,9 +190,11 @@ export function DigitalTwinForm({ initial, submitLabel, onSubmit, cloudBackup = 
         </View>
       )}
       <Text style={[ui.muted, styles.label]}>{t('twin.torso')}</Text>
-      <Chips
-        options={TORSOS.map((x) => ({ key: x, label: t(`twin.torso.${x}`) }))}
+      <PictureOptions
+        options={TORSOS.map((x) => ({ key: x, label: t(`twin.torso.${x}`), image: TORSO_IMAGES[x] }))}
         selected={torso}
+        suggested={photoTorso}
+        badge={t('photo.badge')}
         onSelect={(x) => setTorso(x === torso ? null : x)}
       />
 
@@ -161,10 +207,11 @@ export function DigitalTwinForm({ initial, submitLabel, onSubmit, cloudBackup = 
           accessibilityState={{ selected: undertone === u.value }}
           style={[ui.card, styles.undertone, undertone === u.value && styles.active]}
         >
-          <View style={[styles.swatch, { backgroundColor: u.swatch }]} />
+          <Image source={UNDERTONE_IMAGES[u.value]} style={styles.wrist} resizeMode="contain" />
           <View style={styles.flex}>
             <Text style={ui.h2}>{u.label}</Text>
             <Text style={ui.muted}>{u.hint}</Text>
+            {u.value === photoUndertone && <Text style={styles.fromPhoto}>{t('photo.badge')}</Text>}
           </View>
         </Pressable>
       ))}
@@ -177,7 +224,10 @@ export function DigitalTwinForm({ initial, submitLabel, onSubmit, cloudBackup = 
         accessibilityState={{ selected: season === null }}
         style={[ui.card, styles.seasonRow, season === null && styles.active]}
       >
-        <Text style={[ui.body, styles.flex]}>{t('twin.seasonAuto')}</Text>
+        <View style={styles.flex}>
+          <Text style={ui.body}>{t('twin.seasonAuto')}</Text>
+          {colouring && <Text style={styles.fromPhoto}>{`${t('photo.badge')}: ${SUB_SEASONS[colouring.subSeason].label}`}</Text>}
+        </View>
         <Text style={styles.link} onPress={() => router.push('/me')}>
           ›
         </Text>
@@ -233,7 +283,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   undertone: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 8 },
   active: { borderColor: colors.accent, borderWidth: 2 },
-  swatch: { width: 36, height: 36, borderRadius: 18 },
+  wrist: { width: 80, height: 64 },
+  fromPhoto: { fontSize: 12, fontWeight: '700', color: colors.accent, marginTop: 4 },
   seasonRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, paddingVertical: 12 },
   palette: { flexDirection: 'row', gap: 3 },
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },

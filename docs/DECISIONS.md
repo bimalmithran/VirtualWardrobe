@@ -59,6 +59,14 @@ deliberately left out.
   depth/contrast are kept.
 - **Proportions** are optional circumferences + shoulder width + torso length. Body shape is
   suggested from bust/waist/hip ratios, never silently applied.
+- **Photo suggestions on the Twin form** (`style/bodyEstimate.ts`): MoveNet joints plus the
+  cutout's width at shoulders, waist and hips give a body shape; shoulder-to-hip against
+  hip-to-ankle gives torso length; colour analysis gives undertone. They fill only what the
+  user has not chosen, are marked "From your photo", and can be changed. No shape is offered
+  when the person is side-on, hips are out of frame or arms cover the waist. **The width
+  thresholds are rules of thumb and have not been checked against real photos.** It all runs
+  on the phone.
+- **Option pictures** (`assets/guide/`) are our own drawings, made by `scripts/draw-guides.js`.
 - **Web storage**: SecureStore has no web build, so web uses localStorage (documented as only
   as safe as the origin).
 

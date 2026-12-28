@@ -10,12 +10,13 @@ interface Props {
   /** The undertone saved in the Digital Twin. */
   twinUndertone: Undertone | null;
   /** Saves the detected undertone to the Digital Twin. */
-  onUseUndertone: (undertone: Undertone) => void;
+  /** Absent while there is no Digital Twin yet. */
+  onUseUndertone?: (undertone: Undertone) => void;
 }
 
 /** What the photos say about the user's colouring, and the palette that follows from it. */
 export function ColouringCard({ colouring, twinUndertone, onUseUndertone }: Props) {
-  const differs = twinUndertone !== colouring.undertone;
+  const differs = onUseUndertone && twinUndertone !== colouring.undertone;
   return (
     <View style={[ui.card, styles.card]}>
       <View style={styles.row}>
